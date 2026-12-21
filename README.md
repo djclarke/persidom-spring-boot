@@ -6,7 +6,7 @@ any relational database, built on EclipseLink™**
 ![Status: incubator](https://img.shields.io/badge/status-incubator-orange)
 
 > **Incubator project.** This starter is an experimental, incubating effort, not a released or supported product,
-> and nothing in it works yet: this repository holds only the build skeleton. It is an independent project, not an
+> and its settings may still change. It is an independent project, not an
 > official Eclipse Foundation or EclipseLink project, and not part of the Spring project.
 
 Persidom MCP is both a factory and a runtime for MCP servers. The factory generates a server definition from an
@@ -15,52 +15,179 @@ IDE, Spring AI, LangChain4j or an agent of your own) works with the database thr
 rather than raw SQL. See the [Persidom MCP README](https://github.com/djclarke/Persidom-MCP#readme) and its
 [user guide](https://djclarke.github.io/Persidom-MCP/).
 
-`persidom-spring-boot-starter` will let a Spring Boot application serve a Persidom server definition from inside
-itself, on the application's own `DataSource` and security, instead of running the standalone server beside it.
+`persidom-spring-boot-starter` lets a Spring Boot application serve a Persidom server definition from inside itself, on
+the application's own `DataSource` and security, instead of running the standalone server beside it.
 
-## Planned
+- The definition is served at `/mcp` (stateless streamable HTTP) in the application's servlet container. Eclipse Jetty
+  is the documented one; Tomcat works too.
+- Persidom shares only the application's `DataSource`. It keeps its own EclipseLink session, apart from the
+  application's JPA setup (Hibernate by default in Spring Boot), so your entities and repositories don't change.
+- Spring Security decides who the caller is. Persidom decides what their scopes let them do.
+- Actuator gets a `persidom` health indicator.
 
-This is what the starter is planned to do ([roadmap I2](https://github.com/djclarke/Persidom-MCP/blob/main/design/roadmap.md#spring-boot-and-other-hosts),
-[Persidom-MCP #182](https://github.com/djclarke/Persidom-MCP/issues/182)). None of it is built.
+A Spring AI application that only *calls* a Persidom server needs nothing from here: Spring AI's MCP client connects to
+it like any other MCP server ([user guide](https://djclarke.github.io/Persidom-MCP/latest/connecting-clients/)).
 
-- Spring Boot 4 auto-configuration that serves a definition at `/mcp` (stateless streamable HTTP) in the
-  application's servlet container. Eclipse Jetty (`spring-boot-starter-jetty`) is the documented server; Tomcat
-  also works.
-- Persidom shares only the application's `DataSource`. It keeps its own EclipseLink session of dynamic entities,
-  separate from the application's own JPA setup (Hibernate by default in Spring Boot).
-- The application's security (Spring Security's validated JWT) decides who the caller is; Persidom still decides
-  what each read or write scope may do. Actuator health indicators report on the server.
+## Quick start
 
-It depends on work in Persidom MCP that comes first:
+Requires Spring Boot 4.2, Java 21 and a servlet web application (not WebFlux).
 
-- the host-neutral embedding API ([#181](https://github.com/djclarke/Persidom-MCP/issues/181)) that the
-  auto-configuration is built on; and
-- publishing the runtime to Maven Central ([#184](https://github.com/djclarke/Persidom-MCP/issues/184)), so a
-  Spring Boot build can depend on it by its coordinates.
+1. Add the starter. Nothing is published yet, so [build it first](#build).
 
-Two questions are still open: [S30](https://github.com/djclarke/Persidom-MCP/blob/main/design/open-questions.md#s30-a-public-maven-repository)
-(which public Maven repository) and [S31](https://github.com/djclarke/Persidom-MCP/blob/main/design/open-questions.md#s31-spring-boot-starter-transport)
-(Persidom's own MCP servlet or Spring AI's MCP server). The reasons for a separate Apache-2.0 repository are in
-[decision I](https://github.com/djclarke/Persidom-MCP/blob/main/design/decisions.md#i-spring-boot-starter-on-an-embedding-api).
+   ```xml
+   <dependency>
+     <groupId>io.github.djclarke</groupId>
+     <artifactId>persidom-spring-boot-starter</artifactId>
+     <version>0.2.0-SNAPSHOT</version>
+   </dependency>
+   ```
 
-A Spring AI application that only *calls* a Persidom server needs nothing from here: Spring AI's MCP client
-connects to it like any other MCP server ([#183](https://github.com/djclarke/Persidom-MCP/issues/183)).
+2. Put the definition in the application's resources, for example `src/main/resources/mcp/orders/`.
+   [Building a definition](https://djclarke.github.io/Persidom-MCP/latest/building-a-definition/) shows how to generate
+   one from your database. Leave its `drivers/` folder out: the application has its own JDBC driver.
+
+3. Name it in `application.yml`:
+
+   ```yaml
+   persidom:
+     definition: classpath:mcp/orders
+   ```
+
+Start the application and connect any MCP client to `http://localhost:8080/mcp`, for example Claude Code:
+
+```sh
+claude mcp add --transport http orders http://localhost:8080/mcp
+```
+
+[`samples/orders-app`](samples/orders-app) is a complete application on PostgreSQL.
+
+## Settings
+
+| Property | Default | What it does |
+|---|---|---|
+| `persidom.definition` | | The definition: `classpath:mcp/orders`, or a folder on disk. Nothing is served without it |
+| `persidom.enabled` | `true` | `false` starts the application without it |
+| `persidom.path` | the definition's, `/mcp` | Where to serve it, below the application's context path |
+| `persidom.writes` | `true` | `false` leaves out the write tools the definition enables |
+| `persidom.data-source` | the only or primary one | Name of the `DataSource` bean to use |
+| `persidom.tenant-claim` | | The token claim that names each caller's tenant ([below](#tenants)) |
+| `management.health.persidom.enabled` | `true` | `false` turns the health indicator off |
+
+The application replaces the definition's own `connection` settings (except `pool`) and its OAuth issuer and audience.
+The rest of the definition applies as it does in the standalone server. Its other `${env:NAME}` references are looked up
+in Spring's `Environment`.
+
+## Who may call
+
+### With Spring Security
+
+Add `spring-boot-starter-oauth2-resource-server` and let Spring Security check the tokens. MCP clients also need to know
+where to sign in, which Spring Security tells them once it knows your authorization server:
+
+```java
+@Bean
+SecurityFilterChain security(HttpSecurity http,
+        @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer) throws Exception {
+    return http.authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+            .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults())
+                    .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(
+                            resource -> resource.authorizationServer(issuer))))
+            .build();
+}
+```
+
+```yaml
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://sso.example.com/realms/shop
+          audiences: https://shop.example.com/mcp   # accept only tokens issued for this server
+```
+
+- Every signed-in caller can read, unless the definition sets `transport.http.auth.readScope`.
+- The write tools need the scope `<server name>:write`, such as `orders:write`, or the definition's `writeScope`. The
+  starter reads scopes from the authorities that start with `SCOPE_`, which is how Spring Security presents a token's
+  `scope` or `scp` claim. If your application maps authorities differently, supply a `PersidomCallers` bean.
+- A caller who isn't signed in gets `401`, even if your security rules let the request through.
+- Limits on failed sign-ins and on requests per address are the application's to set.
+
+### Without Spring Security
+
+The endpoint answers only requests from the same machine that came through no proxy, and those can use every tool,
+write tools included. That is for development. The application logs a warning at startup.
+
+### Your own rules
+
+A `PersidomCallers` bean replaces both. It returns the caller of an authenticated request, or null to refuse it:
+
+```java
+@Bean
+PersidomCallers staffOnly() {
+    return request -> request.isUserInRole("STAFF")
+            ? Caller.ofScopes(request.getUserPrincipal().getName(), List.of("orders:write")) : null;
+}
+```
+
+## Tenants
+
+For a definition with [multitenant](https://djclarke.github.io/Persidom-MCP/latest/multitenancy/) entities and a tenant
+column, set `persidom.tenant-claim` to the token claim that holds the caller's tenant. Each caller then sees only their
+tenant's rows, and a token without the claim reads none.
+
+## The database
+
+**Pool.** At most `connection.pool.max` tool calls (in the definition; 5 unless set) use the application's `DataSource`
+at once, half of HikariCP's default of 10. Keep it well below `spring.datasource.hikari.maximum-pool-size`.
+
+**A restricted account.** The application's account can usually change everything, and then only the definition limits
+what agents can do. To have the database's grants limit them too, give Persidom a `DataSource` of its own.
+`defaultCandidate = false` keeps the application's from being affected:
+
+```java
+@Bean(defaultCandidate = false)
+@ConfigurationProperties("agents.datasource")
+HikariDataSource agents() {
+    return new HikariDataSource();   // agents.datasource.jdbc-url, .username, .password
+}
+```
+
+```yaml
+persidom.data-source: agents
+```
+
+**Startup order.** The definition is checked at startup, after Spring Boot's SQL scripts, Flyway or Liquibase have run.
+Tables that Hibernate creates (`spring.jpa.hibernate.ddl-auto`) come later than that, so don't rely on them for
+multitenant entities or row history, whose tables are read by the check.
+
+## Tables your application also writes
+
+- Keep the entity kind `external`, the default: it always reads from the database. A `reference` entity is cached and
+  would miss your application's changes.
+- Make an entity `writable` only when your JPA entity's `@Version` field and the definition use the same version column.
+  Then a change made on either side is a conflict for anyone who read the row before it.
+- Validation and business logic in your services don't run on Persidom's writes.
 
 ## Modules
 
 | Module | Artifact | What it holds |
 |---|---|---|
-| [`persidom-spring-boot-autoconfigure`](persidom-spring-boot-autoconfigure) | `io.github.djclarke:persidom-spring-boot-autoconfigure` | The auto-configuration (empty for now) |
+| [`persidom-spring-boot-autoconfigure`](persidom-spring-boot-autoconfigure) | `io.github.djclarke:persidom-spring-boot-autoconfigure` | The auto-configuration |
 | [`persidom-spring-boot-starter`](persidom-spring-boot-starter) | `io.github.djclarke:persidom-spring-boot-starter` | No code: the one dependency an application adds |
 
-Nothing is published yet.
+Nothing is published yet. Release candidates and final releases will be on Maven Central
+([Persidom-MCP #184](https://github.com/djclarke/Persidom-MCP/issues/184)). The reasons for a separate Apache-2.0
+repository are in [decision I](https://github.com/djclarke/Persidom-MCP/blob/main/design/decisions.md#i-spring-boot-starter-on-an-embedding-api).
 
 ## Build
 
-Requires Java 21 and Maven.
+Requires Java 21 and Maven. The Persidom MCP runtime isn't published yet either, so build it first:
 
 ```sh
-mvn verify
+git clone https://github.com/djclarke/Persidom-MCP
+mvn -f Persidom-MCP/pom.xml install -DskipTests
+mvn install        # here
 ```
 
 ## Contributing

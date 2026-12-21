@@ -10,8 +10,8 @@ says otherwise.
 - The Spring Boot starter for Persidom MCP, `persidom-spring-boot-starter`, with its auto-configuration module.
   It is licensed **Apache-2.0**, unlike the Persidom MCP runtime (EPL-2.0 OR BSD-3-Clause).
 - It is built on Persidom MCP's host-neutral embedding API
-  ([Persidom-MCP #181](https://github.com/djclarke/Persidom-MCP/issues/181)). Don't write auto-configuration against
-  an API that issue hasn't defined, and keep Spring code out of the Persidom-MCP repository.
+  (`PersidomServer`, [its guide](https://github.com/djclarke/Persidom-MCP/blob/main/docs/embedding.md)). What any host
+  would need goes into that API; only what is Spring's goes here. Keep Spring code out of the Persidom-MCP repository.
 - Plans, decisions and issues live in the Persidom-MCP repository (`design/roadmap.md`, `design/decisions.md`,
   `design/open-questions.md`, issue [#182](https://github.com/djclarke/Persidom-MCP/issues/182)), not here.
 
