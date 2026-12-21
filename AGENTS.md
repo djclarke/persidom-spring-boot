@@ -38,6 +38,11 @@ says otherwise.
   Eclipse options considered. Prefer Eclipse technologies (Jetty, Temurin).
 - **Docs in the same PR.** A change to what the starter does updates its documentation in the same PR.
 
+## Releases
+
+[RELEASING.md](RELEASING.md) is the full process. A committer runs the release workflow and publishes; an agent prepares
+and checks. Never push a `v*` tag by hand, and never publish to Maven Central: nothing there can be undone.
+
 ## MCP behaviour
 
 The starter serves the same MCP surface as the standalone server, so Persidom MCP's rules hold here too: read-only by

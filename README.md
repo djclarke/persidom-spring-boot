@@ -176,8 +176,8 @@ multitenant entities or row history, whose tables are read by the check.
 | [`persidom-spring-boot-autoconfigure`](persidom-spring-boot-autoconfigure) | `io.github.djclarke:persidom-spring-boot-autoconfigure` | The auto-configuration |
 | [`persidom-spring-boot-starter`](persidom-spring-boot-starter) | `io.github.djclarke:persidom-spring-boot-starter` | No code: the one dependency an application adds |
 
-Nothing is published yet. Release candidates and final releases will be on Maven Central
-([Persidom-MCP #184](https://github.com/djclarke/Persidom-MCP/issues/184)). The reasons for a separate Apache-2.0
+Nothing is published yet. Release candidates and final releases, from 0.2.0 on, will be on Maven Central
+([RELEASING.md](RELEASING.md)). The reasons for a separate Apache-2.0
 repository are in [decision I](https://github.com/djclarke/Persidom-MCP/blob/main/design/decisions.md#i-spring-boot-starter-on-an-embedding-api).
 
 ## Build
