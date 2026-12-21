@@ -48,6 +48,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Spring Boot 4.2 is the line Spring AI 2.1 is built on (MCP Java SDK 2.2.0, as Persidom MCP). -->
         <spring-boot.version>4.2.1</spring-boot.version>
+        <!-- The Persidom MCP runtime this starter embeds. -->
+        <persidom-mcp.version>0.2.0-SNAPSHOT</persidom-mcp.version>
         <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
     </properties>
 

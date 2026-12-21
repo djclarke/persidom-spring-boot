@@ -64,7 +64,7 @@ class LicenseHeaderTest {
             return false;
         }
         return p.endsWith(".java") || p.endsWith(".xml") || p.endsWith(".yaml") || p.endsWith(".yml")
-                || p.endsWith(".properties") || p.endsWith(".imports");
+                || p.endsWith(".properties") || p.endsWith(".imports") || p.endsWith(".factories") || p.endsWith(".sql");
     }
 
     static boolean hasHeader(Path f) {

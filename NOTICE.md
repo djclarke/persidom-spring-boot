@@ -23,11 +23,12 @@ available at https://www.apache.org/licenses/LICENSE-2.0 and in [LICENSE](LICENS
 
 SPDX-License-Identifier: Apache-2.0
 
-The Persidom MCP runtime that the starter will depend on is a separate work, made available under the Eclipse
+The Persidom MCP runtime that the starter depends on is a separate work, made available under the Eclipse
 Public License 2.0 or the Eclipse Distribution License 1.0 (SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause). See
 its [NOTICE.md](https://github.com/djclarke/Persidom-MCP/blob/main/NOTICE.md).
 
 ## Third-party content
 
-The starter's JARs contain no third-party code. Its dependencies (Spring Boot, Apache-2.0) are resolved by Maven
+The starter's JARs contain no third-party code. Its dependencies (Spring Boot, Apache-2.0, and the
+Persidom MCP runtime with its own dependencies) are resolved by Maven
 from their own repositories and carry their own notices.
