@@ -49,4 +49,39 @@
             <artifactId>persidom-spring-boot-autoconfigure</artifactId>
         </dependency>
     </dependencies>
+
+    <profiles>
+        <profile>
+            <!-- Maven Central requires a source and a javadoc JAR. There is no code here, so both hold the README. -->
+            <id>central</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-jar-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>no-sources</id>
+                                <goals><goal>jar</goal></goals>
+                                <configuration>
+                                    <classifier>sources</classifier>
+                                    <classesDirectory>${project.basedir}/..</classesDirectory>
+                                    <includes><include>README.md</include></includes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>no-javadoc</id>
+                                <goals><goal>jar</goal></goals>
+                                <configuration>
+                                    <classifier>javadoc</classifier>
+                                    <classesDirectory>${project.basedir}/..</classesDirectory>
+                                    <includes><include>README.md</include></includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
