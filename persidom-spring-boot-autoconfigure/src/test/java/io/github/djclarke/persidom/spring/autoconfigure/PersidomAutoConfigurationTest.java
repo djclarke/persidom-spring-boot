@@ -110,14 +110,19 @@ class PersidomAutoConfigurationTest {
 
     // ---- which DataSource -------------------------------------------------------------------------------------
 
+    /** A database with the sample's tables, which the server checks when it starts. */
+    private static JdbcConnectionPool ordersDatabase(String name) {
+        JdbcConnectionPool pool = JdbcConnectionPool.create("jdbc:h2:mem:" + name + ";MODE=PostgreSQL", "sa", "");
+        new ResourceDatabasePopulator(new ClassPathResource("schema.sql"), new ClassPathResource("data.sql"))
+                .execute(pool);
+        return pool;
+    }
+
     @Configuration(proxyBeanMethods = false)
     static class TwoDataSources {
         @Bean(destroyMethod = "dispose")
         JdbcConnectionPool sales() {
-            JdbcConnectionPool pool = JdbcConnectionPool.create("jdbc:h2:mem:sales;MODE=PostgreSQL", "sa", "");
-            new ResourceDatabasePopulator(new ClassPathResource("schema.sql"), new ClassPathResource("data.sql"))
-                    .execute(pool);
-            return pool;
+            return ordersDatabase("sales");
         }
 
         @Bean(destroyMethod = "dispose")
@@ -145,7 +150,7 @@ class PersidomAutoConfigurationTest {
         /** Not a default candidate, so the application's own DataSource is still configured and still the only one. */
         @Bean(defaultCandidate = false, destroyMethod = "dispose")
         JdbcConnectionPool agents() {
-            return JdbcConnectionPool.create("jdbc:h2:mem:agents", "sa", "");
+            return ordersDatabase("agents");
         }
     }
 
@@ -169,6 +174,25 @@ class PersidomAutoConfigurationTest {
             assertThat(analysis.getDescription()).contains("mcp/nothing/persidom.yaml");
             assertThat(analysis.getAction()).contains("persidom.definition");
         });
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class DatabaseDown {
+        @Bean(defaultCandidate = false, destroyMethod = "dispose")
+        JdbcConnectionPool agents() {
+            return JdbcConnectionPool.create("jdbc:h2:tcp://127.0.0.1:1/agents", "sa", "");
+        }
+    }
+
+    @Test
+    void aDatabaseThatIsDownIsNotBlamedOnTheDefinition() {
+        app.withUserConfiguration(DatabaseDown.class).withPropertyValues("persidom.data-source=agents")
+                .run(context -> {
+                    FailureAnalysis analysis = new DefinitionFailureAnalyzer().analyze(context.getStartupFailure());
+                    assertThat(analysis).isNotNull();
+                    assertThat(analysis.getAction()).contains("when the database answers")
+                            .doesNotContain("persidom.definition");
+                });
     }
 
     // ---- who is calling ---------------------------------------------------------------------------------------

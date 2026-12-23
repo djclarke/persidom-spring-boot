@@ -21,15 +21,21 @@ package io.github.djclarke.persidom.spring.autoconfigure;
 import org.springframework.boot.diagnostics.AbstractFailureAnalyzer;
 import org.springframework.boot.diagnostics.FailureAnalysis;
 
+import io.github.djclarke.persidom.definition.DatabaseUnavailableException;
 import io.github.djclarke.persidom.definition.DefinitionException;
 
-/** Reports a definition that can't be served as a short message, instead of a stack trace. */
+/** Reports a definition or database that stops the server from starting as a short message, instead of a stack trace. */
 class DefinitionFailureAnalyzer extends AbstractFailureAnalyzer<DefinitionException> {
 
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, DefinitionException cause) {
+        if (cause instanceof DatabaseUnavailableException) {
+            return new FailureAnalysis("The Persidom MCP server can't be started: " + cause.getMessage(),
+                    "Start the application again when the database answers, or set persidom.enabled=false to start "
+                            + "without the MCP server.", cause);
+        }
         return new FailureAnalysis("The Persidom MCP server definition can't be served: " + cause.getMessage(),
-                "Correct the definition named by persidom.definition, or set persidom.enabled=false to start "
-                        + "without it.", cause);
+                "Correct the definition named by persidom.definition, or the database it is checked against, or set "
+                        + "persidom.enabled=false to start without it.", cause);
     }
 }
