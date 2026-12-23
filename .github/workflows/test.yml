@@ -46,7 +46,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U orders" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The runtime release named in pom.xml is built from its tag: alphas are not on Maven Central, and a GitHub Release
       # has only the runnable JAR, not the "embedded" one that the starter needs.
       - name: Find the Persidom MCP release to build on
@@ -55,12 +55,12 @@ jobs:
           version=$(sed -n 's:.*<persidom-mcp.version>\(.*\)</persidom-mcp.version>.*:\1:p' pom.xml)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Check out the Persidom MCP runtime
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: djclarke/Persidom-MCP
           ref: v${{ steps.runtime.outputs.version }}
           path: target/persidom-mcp
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -78,7 +78,7 @@ jobs:
         run: mvn -B -ntp -f samples/orders-app/pom.xml verify
       - name: Keep the test reports when tests fail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: surefire-reports
           path: "**/target/surefire-reports/"
