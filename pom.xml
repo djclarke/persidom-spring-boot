@@ -64,7 +64,7 @@
         <spring-boot.version>4.2.1</spring-boot.version>
         <!-- The Persidom MCP runtime this starter embeds. -->
         <persidom-mcp.version>0.2.0-SNAPSHOT</persidom-mcp.version>
-        <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+        <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -109,7 +109,7 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
-                        <version>3.4.0</version>
+                        <version>3.5.0</version>
                         <executions>
                             <execution>
                                 <id>sources</id>
