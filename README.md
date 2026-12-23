@@ -110,6 +110,9 @@ spring:
 - The write tools need the scope `<server name>:write`, such as `orders:write`, or the definition's `writeScope`. The
   starter reads scopes from the authorities that start with `SCOPE_`, which is how Spring Security presents a token's
   `scope` or `scp` claim. If your application maps authorities differently, supply a `PersidomCallers` bean.
+- To give callers different tools and entities, add an
+  [`access` block](https://github.com/djclarke/Persidom-MCP/blob/v0.2.0-alpha.2/docs/remote-http-oauth.md#tools-and-entities-per-caller)
+  to the definition. It reads the caller's scopes, or a claim you name, such as a role.
 - A caller who isn't signed in gets `401`, even if your security rules let the request through.
 - Limits on failed sign-ins and on requests per address are the application's to set.
 
@@ -158,8 +161,9 @@ persidom.data-source: agents
 ```
 
 **Startup order.** The definition is checked at startup, after Spring Boot's SQL scripts, Flyway or Liquibase have run.
-Tables that Hibernate creates (`spring.jpa.hibernate.ddl-auto`) come later than that, so don't rely on them for
-multitenant entities or row history, whose tables are read by the check.
+Tables that Hibernate creates (`spring.jpa.hibernate.ddl-auto`) come later than that, so don't rely on them:
+the check finds a mapped table or column missing, and the application doesn't start. It doesn't start while the database
+is down either.
 
 ## Tables your application also writes
 
@@ -182,10 +186,13 @@ repository are in [decision I](https://github.com/djclarke/Persidom-MCP/blob/mai
 
 ## Build
 
-Requires Java 21 and Maven. The Persidom MCP runtime isn't published yet either, so build it first:
+Requires Java 21 and Maven. The starter is built on Persidom MCP `0.2.0-alpha.2`, the `persidom-mcp.version` in
+[`pom.xml`](pom.xml). Alphas aren't on Maven Central, and the JAR on the release's page is the runnable server, not the
+one an application embeds, so build that release from its tag first:
 
 ```sh
-git clone https://github.com/djclarke/Persidom-MCP
+git clone --branch v0.2.0-alpha.2 https://github.com/djclarke/Persidom-MCP
+mvn -f Persidom-MCP/pom.xml org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion=0.2.0-alpha.2
 mvn -f Persidom-MCP/pom.xml install -DskipTests
 mvn install        # here
 ```

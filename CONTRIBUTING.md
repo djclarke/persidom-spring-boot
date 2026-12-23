@@ -13,9 +13,9 @@ Every pull request and every push to `main` runs `mvn verify` on Eclipse Temurin
 [test workflow](.github/workflows/test.yml), then the [sample](samples/orders-app)'s own test on PostgreSQL; a pull
 request merges only with both green. Run `mvn verify` locally first.
 
-The Persidom MCP runtime this starter embeds is not published yet, so build it first: `mvn install -DskipTests` in a
-clone of [Persidom-MCP](https://github.com/djclarke/Persidom-MCP). The workflow does the same at the commit it names in
-`PERSIDOM_MCP_REF`. When a change here needs a newer runtime, move that commit in the same pull request.
+The starter embeds the Persidom MCP release that `persidom-mcp.version` names in [`pom.xml`](pom.xml). Alphas aren't on
+Maven Central, so build that release from its tag first ([how](README.md#build)); the workflow does the same. When a
+change here needs a newer runtime, move `persidom-mcp.version` to a release that has it in the same pull request.
 
 ## Dependencies
 

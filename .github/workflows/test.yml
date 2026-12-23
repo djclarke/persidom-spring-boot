@@ -32,10 +32,6 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # The Persidom MCP runtime to build against, until it is published to Maven Central.
-  PERSIDOM_MCP_REF: 5756ccecf1cea3b822ad3a3a6a2fca395ba7949e
-
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -51,11 +47,18 @@ jobs:
           --health-cmd "pg_isready -U orders" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      # The runtime release named in pom.xml is built from its tag: alphas are not on Maven Central, and a GitHub Release
+      # has only the runnable JAR, not the "embedded" one that the starter needs.
+      - name: Find the Persidom MCP release to build on
+        id: runtime
+        run: |
+          version=$(sed -n 's:.*<persidom-mcp.version>\(.*\)</persidom-mcp.version>.*:\1:p' pom.xml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Check out the Persidom MCP runtime
         uses: actions/checkout@v4
         with:
           repository: djclarke/Persidom-MCP
-          ref: ${{ env.PERSIDOM_MCP_REF }}
+          ref: v${{ steps.runtime.outputs.version }}
           path: target/persidom-mcp
       - uses: actions/setup-java@v4
         with:
@@ -63,7 +66,12 @@ jobs:
           java-version: "21"
           cache: maven
       - name: Build the runtime
-        run: mvn -B -ntp -f target/persidom-mcp/pom.xml install -DskipTests
+        env:
+          VERSION: ${{ steps.runtime.outputs.version }}
+        run: |
+          mvn -B -ntp -q -f target/persidom-mcp/pom.xml org.codehaus.mojo:versions-maven-plugin:2.26.0:set \
+              -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+          mvn -B -ntp -f target/persidom-mcp/pom.xml install -DskipTests
       - name: Build and test the starter
         run: mvn -B -ntp install
       - name: The sample on PostgreSQL
