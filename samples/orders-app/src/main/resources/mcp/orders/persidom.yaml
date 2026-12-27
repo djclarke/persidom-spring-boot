@@ -22,7 +22,7 @@ server:
   version: 0.1.0
 # For the persidom command line only (--validate, edit). Inside the application its own DataSource is used.
 connection:
-  url: "${env:ORDERS_DB_URL:-jdbc:postgresql://localhost:5432/orders}"
+  url: "${env:ORDERS_DB_URL:-jdbc:postgresql://localhost:5433/orders}"
   user: "${env:ORDERS_DB_USER:-orders}"
   password: "${env:DB_PASSWORD}"
 tools:

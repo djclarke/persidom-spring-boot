@@ -15,6 +15,7 @@ the version only in its own checkout.
 - This repository is public, because the published files link to it.
 - The four `CENTRAL_*` secrets are set here, with the same values as in the Persidom-MCP repository
   ([setting it up](https://github.com/djclarke/Persidom-MCP/blob/main/RELEASING.md#setting-it-up-once)).
+  The [central-check workflow](.github/workflows/central-check.yml) checks them without uploading anything.
 
 ## Release
 

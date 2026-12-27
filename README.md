@@ -59,7 +59,8 @@ Start the application and connect any MCP client to `http://localhost:8080/mcp`,
 claude mcp add --transport http orders http://localhost:8080/mcp
 ```
 
-[`samples/orders-app`](samples/orders-app) is a complete application on PostgreSQL.
+[`samples/orders-app`](samples/orders-app) is a complete example to run: an application with its own REST API on
+PostgreSQL, sign-in through Keycloak, and a script that takes an order from the application to an agent and back.
 
 ## Settings
 
@@ -82,16 +83,18 @@ in Spring's `Environment`.
 ### With Spring Security
 
 Add `spring-boot-starter-oauth2-resource-server` and let Spring Security check the tokens. MCP clients also need to know
-where to sign in, which Spring Security tells them once it knows your authorization server:
+where to sign in and for which address, which Spring Security tells them once it knows your authorization server and the
+MCP server's public URL:
 
 ```java
 @Bean
 SecurityFilterChain security(HttpSecurity http,
-        @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer) throws Exception {
+        @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
+        @Value("${spring.security.oauth2.resourceserver.jwt.audiences}") String mcpUrl) throws Exception {
     return http.authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
             .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults())
                     .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(
-                            resource -> resource.authorizationServer(issuer))))
+                            resource -> resource.resource(mcpUrl).authorizationServer(issuer))))
             .build();
 }
 ```
@@ -103,8 +106,10 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: https://sso.example.com/realms/shop
-          audiences: https://shop.example.com/mcp   # accept only tokens issued for this server
+          audiences: https://shop.example.com/mcp   # the MCP server's public URL, which tokens must name
 ```
+
+[`samples/orders-app`](samples/orders-app) has this running with Keycloak.
 
 - Every signed-in caller can read, unless the definition sets `transport.http.auth.readScope`.
 - The write tools need the scope `<server name>:write`, such as `orders:write`, or the definition's `writeScope`. The
