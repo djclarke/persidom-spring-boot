@@ -100,7 +100,7 @@
         <profile>
             <!--
               Publishing to Maven Central (RELEASING.md), used only by etc/release/central.sh: the source
-              and javadoc JARs Central requires, the signatures, and the upload. The upload is checked by Central and
+              and javadoc JARs Central requires, the SBOMs, the signatures, and the upload. The upload is checked by Central and
               then waits there until a committer publishes it.
             -->
             <id>central</id>
@@ -129,6 +129,25 @@
                             <execution>
                                 <id>javadoc</id>
                                 <goals><goal>jar</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <!-- The SBOM of each JAR, published beside it as <artifact>-<version>-cyclonedx.json. The package
+                             phase, so that it is there to be signed. -->
+                        <groupId>org.cyclonedx</groupId>
+                        <artifactId>cyclonedx-maven-plugin</artifactId>
+                        <version>2.9.3</version>
+                        <executions>
+                            <execution>
+                                <id>sbom</id>
+                                <phase>package</phase>
+                                <goals><goal>makeBom</goal></goals>
+                                <configuration>
+                                    <projectType>library</projectType>
+                                    <outputFormat>json</outputFormat>
+                                    <outputName>${project.artifactId}-${project.version}-cyclonedx</outputName>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>

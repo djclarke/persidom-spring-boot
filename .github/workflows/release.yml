@@ -95,14 +95,16 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           {
-            echo "Release of an incubator project: experimental, independent, and not an official Eclipse Foundation,"
-            echo "EclipseLink or Spring project."
+            # One line a paragraph: GitHub shows every line break in a release's notes.
+            echo "Release of an incubator project: experimental, independent, and not an official Eclipse Foundation, EclipseLink or Spring project."
             echo
-            echo "On Maven Central as \`io.github.djclarke:persidom-spring-boot-starter:$VERSION\`, built on Persidom MCP"
-            echo "$RUNTIME."
+            echo "On Maven Central as \`io.github.djclarke:persidom-spring-boot-starter:$VERSION\`, built on Persidom MCP $RUNTIME."
+            echo
+            echo "The attached \`-cyclonedx.json\` file is its software bill of materials (SBOM): every library that adding the starter brings in."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft $prerelease --target "$GITHUB_SHA" \
-              --title "Persidom MCP for Spring Boot $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+              --title "Persidom MCP for Spring Boot $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+              "persidom-spring-boot-starter/target/persidom-spring-boot-starter-$VERSION-cyclonedx.json"
           {
             echo "### Starter $VERSION is uploaded and drafted, not public yet"
             echo

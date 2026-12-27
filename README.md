@@ -185,8 +185,9 @@ is down either.
 | [`persidom-spring-boot-autoconfigure`](persidom-spring-boot-autoconfigure) | `io.github.djclarke:persidom-spring-boot-autoconfigure` | The auto-configuration |
 | [`persidom-spring-boot-starter`](persidom-spring-boot-starter) | `io.github.djclarke:persidom-spring-boot-starter` | No code: the one dependency an application adds |
 
-Release candidates and final releases, from 0.2.0 on, are on Maven Central ([RELEASING.md](RELEASING.md)). The reasons
-for a separate Apache-2.0 repository are in [decision I](https://github.com/djclarke/Persidom-MCP/blob/main/design/decisions.md#i-spring-boot-starter-on-an-embedding-api).
+Release candidates and final releases, from 0.2.0 on, are on Maven Central ([RELEASING.md](RELEASING.md)), each with a
+list of the libraries it brings in (an SBOM in [CycloneDX](https://cyclonedx.org) JSON). The reasons for a separate Apache-2.0
+repository are in [decision I](https://github.com/djclarke/Persidom-MCP/blob/main/design/decisions.md#i-spring-boot-starter-on-an-embedding-api).
 
 ## Build
 
