@@ -37,31 +37,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # The runtime release named in pom.xml is built from its tag: alphas are not on Maven Central, and a GitHub Release
-      # has only the runnable JAR, not the "embedded" one that the starter needs.
-      - name: Find the Persidom MCP release to build on
-        id: runtime
-        run: |
-          version=$(sed -n 's:.*<persidom-mcp.version>\(.*\)</persidom-mcp.version>.*:\1:p' pom.xml)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Check out the Persidom MCP runtime
-        uses: actions/checkout@v7
-        with:
-          repository: djclarke/Persidom-MCP
-          ref: v${{ steps.runtime.outputs.version }}
-          path: target/persidom-mcp
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Build the runtime
-        env:
-          VERSION: ${{ steps.runtime.outputs.version }}
-        run: |
-          mvn -B -ntp -q -f target/persidom-mcp/pom.xml org.codehaus.mojo:versions-maven-plugin:2.26.0:set \
-              -DnewVersion="$VERSION" -DgenerateBackupPoms=false
-          mvn -B -ntp -f target/persidom-mcp/pom.xml install -DskipTests
       - name: Build and test the starter
         run: mvn -B -ntp install
       - name: Start the sample's PostgreSQL and Keycloak
@@ -70,9 +50,9 @@ jobs:
         run: mvn -B -ntp -f samples/orders-app/pom.xml verify
       - name: Run the sample from end to end
         run: |
-          java -jar samples/orders-app/target/orders-app-*-SNAPSHOT.jar > target/orders-app.log 2>&1 &
+          java -jar samples/orders-app/target/orders-app-*-SNAPSHOT.jar > "$RUNNER_TEMP/orders-app.log" 2>&1 &
           for _ in $(seq 60); do curl -s -o /dev/null localhost:8080/orders && break; sleep 1; done
-          samples/orders-app/demo.sh || { cat target/orders-app.log; exit 1; }
+          samples/orders-app/demo.sh || { cat "$RUNNER_TEMP/orders-app.log"; exit 1; }
       - name: Keep the test reports when tests fail
         if: failure()
         uses: actions/upload-artifact@v7

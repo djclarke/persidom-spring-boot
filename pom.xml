@@ -62,8 +62,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Spring Boot 4.2 is the line Spring AI 2.1 is built on (MCP Java SDK 2.2.0, as Persidom MCP). -->
         <spring-boot.version>4.2.1</spring-boot.version>
-        <!-- The Persidom MCP release this starter embeds. CI builds that release's tag. -->
-        <persidom-mcp.version>0.2.0-alpha.2</persidom-mcp.version>
+        <!-- The Persidom MCP release this starter embeds, from Maven Central. -->
+        <persidom-mcp.version>0.2.0-rc.1</persidom-mcp.version>
         <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
     </properties>
 
@@ -100,7 +100,7 @@
         <profile>
             <!--
               Publishing to Maven Central (RELEASING.md), used only by etc/release/central.sh: the source
-              and javadoc JARs Central requires, the signatures, and the upload. The upload is checked by Central and
+              and javadoc JARs Central requires, the SBOMs, the signatures, and the upload. The upload is checked by Central and
               then waits there until a committer publishes it.
             -->
             <id>central</id>
@@ -129,6 +129,25 @@
                             <execution>
                                 <id>javadoc</id>
                                 <goals><goal>jar</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <!-- The SBOM of each JAR, published beside it as <artifact>-<version>-cyclonedx.json. The package
+                             phase, so that it is there to be signed. -->
+                        <groupId>org.cyclonedx</groupId>
+                        <artifactId>cyclonedx-maven-plugin</artifactId>
+                        <version>2.9.3</version>
+                        <executions>
+                            <execution>
+                                <id>sbom</id>
+                                <phase>package</phase>
+                                <goals><goal>makeBom</goal></goals>
+                                <configuration>
+                                    <projectType>library</projectType>
+                                    <outputFormat>json</outputFormat>
+                                    <outputName>${project.artifactId}-${project.version}-cyclonedx</outputName>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>

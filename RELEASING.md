@@ -12,6 +12,8 @@ the version only in its own checkout.
   [on Maven Central](https://github.com/djclarke/Persidom-MCP/blob/main/RELEASING.md#maven-central), published and not
   only uploaded.
 - `main` has the change and its CI passes.
+- On `main`, `persidom-mcp.version` in `pom.xml` is that runtime, and the README's quick start names the starter's new
+  version.
 - This repository is public, because the published files link to it.
 - The four `CENTRAL_*` secrets are set here, with the same values as in the Persidom-MCP repository
   ([setting it up](https://github.com/djclarke/Persidom-MCP/blob/main/RELEASING.md#setting-it-up-once)).
@@ -21,9 +23,10 @@ the version only in its own checkout.
 
 1. Under **Actions → release → Run workflow**, pick `main` and enter the starter's version and the runtime's version.
    The [workflow](.github/workflows/release.yml) builds and tests the starter against that runtime, signs and uploads
-   the parent, the auto-configuration and the starter, and drafts a GitHub Release.
-2. Open [Deployments](https://central.sonatype.com/publishing/deployments), check the files and choose **Publish**, or
-   **Drop** to discard them.
+   the parent, the auto-configuration and the starter, and drafts a GitHub Release. Each has its software bill of
+   materials (SBOM) beside it, `<artifact>-<version>-cyclonedx.json`, and the draft has the starter's.
+2. Open [Deployments](https://central.sonatype.com/publishing/deployments), check the files, SBOMs included, and
+   choose **Publish**, or **Drop** to discard them.
 3. Publish the draft under **Releases**. That creates the tag `v<version>`. If you dropped the upload, delete the draft.
 
 To see what would be uploaded, without an account, run the script with any GPG key (its passphrase in
