@@ -12,6 +12,8 @@ the version only in its own checkout.
   [on Maven Central](https://github.com/djclarke/Persidom-MCP/blob/main/RELEASING.md#maven-central), published and not
   only uploaded.
 - `main` has the change and its CI passes.
+- On `main`, `persidom-mcp.version` in `pom.xml` is that runtime, and the README's quick start names the starter's new
+  version.
 - This repository is public, because the published files link to it.
 - The four `CENTRAL_*` secrets are set here, with the same values as in the Persidom-MCP repository
   ([setting it up](https://github.com/djclarke/Persidom-MCP/blob/main/RELEASING.md#setting-it-up-once)).

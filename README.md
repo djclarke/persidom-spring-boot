@@ -32,13 +32,13 @@ it like any other MCP server ([user guide](https://djclarke.github.io/Persidom-M
 
 Requires Spring Boot 4.2, Java 21 and a servlet web application (not WebFlux).
 
-1. Add the starter. Nothing is published yet, so [build it first](#build).
+1. Add the starter. The current release candidate is on Maven Central.
 
    ```xml
    <dependency>
      <groupId>io.github.djclarke</groupId>
      <artifactId>persidom-spring-boot-starter</artifactId>
-     <version>0.2.0-SNAPSHOT</version>
+     <version>0.2.0-rc.1</version>
    </dependency>
    ```
 
@@ -116,7 +116,7 @@ spring:
   starter reads scopes from the authorities that start with `SCOPE_`, which is how Spring Security presents a token's
   `scope` or `scp` claim. If your application maps authorities differently, supply a `PersidomCallers` bean.
 - To give callers different tools and entities, add an
-  [`access` block](https://github.com/djclarke/Persidom-MCP/blob/v0.2.0-alpha.2/docs/remote-http-oauth.md#tools-and-entities-per-caller)
+  [`access` block](https://github.com/djclarke/Persidom-MCP/blob/v0.2.0-rc.1/docs/remote-http-oauth.md#tools-and-entities-per-caller)
   to the definition. It reads the caller's scopes, or a claim you name, such as a role.
 - A caller who isn't signed in gets `401`, even if your security rules let the request through.
 - Limits on failed sign-ins and on requests per address are the application's to set.
@@ -185,22 +185,19 @@ is down either.
 | [`persidom-spring-boot-autoconfigure`](persidom-spring-boot-autoconfigure) | `io.github.djclarke:persidom-spring-boot-autoconfigure` | The auto-configuration |
 | [`persidom-spring-boot-starter`](persidom-spring-boot-starter) | `io.github.djclarke:persidom-spring-boot-starter` | No code: the one dependency an application adds |
 
-Nothing is published yet. Release candidates and final releases, from 0.2.0 on, will be on Maven Central
-([RELEASING.md](RELEASING.md)). The reasons for a separate Apache-2.0
-repository are in [decision I](https://github.com/djclarke/Persidom-MCP/blob/main/design/decisions.md#i-spring-boot-starter-on-an-embedding-api).
+Release candidates and final releases, from 0.2.0 on, are on Maven Central ([RELEASING.md](RELEASING.md)). The reasons
+for a separate Apache-2.0 repository are in [decision I](https://github.com/djclarke/Persidom-MCP/blob/main/design/decisions.md#i-spring-boot-starter-on-an-embedding-api).
 
 ## Build
 
-Requires Java 21 and Maven. The starter is built on Persidom MCP `0.2.0-alpha.2`, the `persidom-mcp.version` in
-[`pom.xml`](pom.xml). Alphas aren't on Maven Central, and the JAR on the release's page is the runnable server, not the
-one an application embeds, so build that release from its tag first:
+Requires Java 21 and Maven. The starter is built on Persidom MCP `0.2.0-rc.1`, the `persidom-mcp.version` in
+[`pom.xml`](pom.xml), which Maven downloads from Maven Central.
 
 ```sh
-git clone --branch v0.2.0-alpha.2 https://github.com/djclarke/Persidom-MCP
-mvn -f Persidom-MCP/pom.xml org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion=0.2.0-alpha.2
-mvn -f Persidom-MCP/pom.xml install -DskipTests
-mvn install        # here
+mvn install
 ```
+
+This installs the version on `main`, `0.2.0-SNAPSHOT`, which the [sample](samples/orders-app) uses.
 
 ## Contributing
 
