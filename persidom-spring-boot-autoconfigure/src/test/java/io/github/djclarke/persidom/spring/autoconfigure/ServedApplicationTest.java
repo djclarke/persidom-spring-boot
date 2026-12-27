@@ -76,7 +76,8 @@ class ServedApplicationTest {
                             .anyRequest().authenticated())
                     .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults())
                             .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(
-                                    resource -> resource.authorizationServer("https://sso.example.com"))))
+                                    resource -> resource.resource("https://shop.example.com/shop/mcp")
+                                            .authorizationServer("https://sso.example.com"))))
                     .build();
         }
 
@@ -135,7 +136,8 @@ class ServedApplicationTest {
         assertThat(link.find()).as(challenge).isTrue();
         HttpResponse<String> metadata = McpCalls.get(link.group(1));
         assertThat(metadata.statusCode()).isEqualTo(200);
-        assertThat(metadata.body()).contains("\"authorization_servers\":[\"https://sso.example.com\"]");
+        assertThat(metadata.body()).contains("\"authorization_servers\":[\"https://sso.example.com\"]",
+                "\"resource\":\"https://shop.example.com/shop/mcp\"");
     }
 
     @Test

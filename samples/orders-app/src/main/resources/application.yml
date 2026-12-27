@@ -18,14 +18,20 @@
 
 spring:
   datasource:
-    url: ${ORDERS_DB_URL:jdbc:postgresql://localhost:5432/orders}
+    url: ${ORDERS_DB_URL:jdbc:postgresql://localhost:5433/orders}
     username: ${ORDERS_DB_USER:orders}
     password: ${ORDERS_DB_PASSWORD:orders}
   jpa:
     open-in-view: false
   sql.init.mode: always   # runs schema.sql and data.sql at startup
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${ORDERS_ISSUER:http://localhost:8180/realms/orders}
+          audiences: ${ORDERS_PUBLIC_URL:http://localhost:8080/mcp}   # only tokens issued for this server
 
-# Without Spring Security the MCP endpoint answers only this machine, and so should the application.
+# This sample's passwords are public, so it answers only this machine.
 server.address: 127.0.0.1
 
 persidom:

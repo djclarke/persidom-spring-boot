@@ -52,6 +52,16 @@ public class PurchaseOrder {
     @Version
     private Integer version;
 
+    protected PurchaseOrder() { // for JPA
+    }
+
+    PurchaseOrder(Long customerId, LocalDate orderDate, BigDecimal total) {
+        this.customerId = customerId;
+        this.orderDate = orderDate;
+        this.status = "OPEN";
+        this.total = total;
+    }
+
     public Long getId() {
         return id;
     }

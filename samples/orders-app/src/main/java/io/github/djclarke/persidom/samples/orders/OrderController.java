@@ -19,14 +19,17 @@
 package io.github.djclarke.persidom.samples.orders;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -44,6 +47,15 @@ class OrderController {
     @GetMapping
     List<PurchaseOrder> all() {
         return orders.findAll();
+    }
+
+    record NewOrder(Long customerId, BigDecimal total) {
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    PurchaseOrder place(@RequestBody NewOrder order) {
+        return orders.save(new PurchaseOrder(order.customerId(), LocalDate.now(), order.total()));
     }
 
     @PutMapping("/{id}/total")
