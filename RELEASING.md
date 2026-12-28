@@ -28,6 +28,9 @@ the version only in its own checkout.
 2. Open [Deployments](https://central.sonatype.com/publishing/deployments), check the files, SBOMs included, and
    choose **Publish**, or **Drop** to discard them.
 3. Publish the draft under **Releases**. That creates the tag `v<version>`. If you dropped the upload, delete the draft.
+4. Once Maven Central serves the version, move `persidom-spring-boot.version` in
+   [`samples/orders-app/pom.xml`](samples/orders-app/pom.xml) to it in a pull request. The sample runs on the latest
+   release by default.
 
 To see what would be uploaded, without an account, run the script with any GPG key (its passphrase in
 `MAVEN_GPG_PASSPHRASE`) and look at `target/central-publishing/central-bundle.zip`:

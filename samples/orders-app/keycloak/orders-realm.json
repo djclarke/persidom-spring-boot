@@ -89,7 +89,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "http://localhost:8080/mcp",
+            "included.custom.audience": "http://localhost:${ORDERS_APP_PORT}/mcp",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "introspection.token.claim": "true"
@@ -116,7 +116,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "http://localhost:8080/mcp",
+            "included.custom.audience": "http://localhost:${ORDERS_APP_PORT}/mcp",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "introspection.token.claim": "true"
