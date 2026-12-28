@@ -1,25 +1,27 @@
 # Orders sample
 
-A Spring Boot application with its own REST API and Hibernate entity, which also serves its orders to agents through
-[Persidom MCP](../../README.md). People and agents sign in through the same Keycloak. It runs on Eclipse Jetty and
-PostgreSQL.
+A Spring Boot application that serves an order database to agents through [Persidom MCP](../../README.md), and does
+nothing else. It has no REST API, no entity classes and no SQL: the server is a definition in the application's
+resources. People sign in through Keycloak, and it runs on Eclipse Jetty and PostgreSQL. Start from it if your team
+deploys, secures and monitors its services as Spring Boot applications.
 
-![What the orders sample runs: Keycloak and PostgreSQL run in containers on ports 8180 and 5433, and orders-app, one Spring Boot application on Eclipse Jetty, runs on port 8080. Any MCP client calls its MCP server at /mcp, which persidom-spring-boot-starter adds. People and programs call its own REST API at /orders. Both send an OAuth token from Keycloak, Spring Security checks every request, and the application reaches PostgreSQL over JDBC.](media/what-runs.png)
+![What the orders sample runs: Keycloak and PostgreSQL run in containers on ports 8180 and 5433, and orders-app, one Spring Boot application on Eclipse Jetty, runs on port 8080. Any MCP client signs in through Keycloak and calls the application’s MCP server at /mcp, which persidom-spring-boot-starter adds. Spring Security checks the OAuth token of every request, and the MCP server reaches PostgreSQL over JDBC.](media/what-runs.png)
 
-Inside the application, Persidom MCP runs beside the application's own code:
+Inside the application:
 
-![Inside the orders application: Spring Security checks every request, whether it goes to the REST API at /orders or the MCP server at /mcp. The application’s own code, OrderController and the PurchaseOrder entity on Hibernate, and Persidom MCP, which serves the definition in mcp/orders with its own EclipseLink session, share one DataSource. Both use the version column of purchase_order, so neither overwrites the other.](media/inside-the-app.png)
+![Inside the orders application, Spring Security checks every request to the MCP server at /mcp. Persidom MCP, added by persidom-spring-boot-starter, serves the definition in mcp/orders, which has no code, with EclipseLink. It is the only user of the application’s DataSource, which connects to PostgreSQL. An update names the version of the order it read, so a change based on an old read is a conflict, not an overwrite.](media/inside-the-app.png)
 
 What to look at:
 
-- [`pom.xml`](pom.xml): the starter is the only addition for MCP.
-- [`application.yml`](src/main/resources/application.yml): `persidom.definition` names the definition.
+- [`pom.xml`](pom.xml): the starter, a web server, sign-in and the PostgreSQL driver.
+- [`application.yml`](src/main/resources/application.yml): the database connection, the sign-in server, and
+  `persidom.definition`, which names the definition.
 - [`mcp/orders/`](src/main/resources/mcp/orders): the definition, generated with `persidom init`. It has two entities, a
-  named query and one write tool.
-- [`PurchaseOrder.java`](src/main/java/io/github/djclarke/persidom/samples/orders/PurchaseOrder.java): the application's
-  own entity. Its `@Version` column is the one the definition uses, so neither side can overwrite the other.
+  named query and two write tools.
 - [`SecurityConfiguration.java`](src/main/java/io/github/djclarke/persidom/samples/orders/SecurityConfiguration.java):
-  one Spring Security setup for the REST API and the MCP endpoint.
+  the only code besides the main class. It requires a token and tells MCP clients where to get one.
+- [`db/orders.sql`](db/orders.sql): the database, which PostgreSQL creates when its container first starts. It stands for
+  one you already have.
 
 ## Run it
 
@@ -31,8 +33,8 @@ docker compose up -d --wait     # PostgreSQL on port 5433, Keycloak on port 8180
 mvn spring-boot:run             # the application, on port 8080
 ```
 
-The application creates its tables and sample rows. For another database set `ORDERS_DB_URL`, `ORDERS_DB_USER` and
-`ORDERS_DB_PASSWORD`.
+To use a PostgreSQL database of your own, run [`db/orders.sql`](db/orders.sql) in it and set `ORDERS_DB_URL`,
+`ORDERS_DB_USER` and `ORDERS_DB_PASSWORD`.
 
 ### Change the ports
 
@@ -78,13 +80,13 @@ It stops at the first step that doesn't do what it should:
 
 1. A request without a token gets `401`, with the address to sign in at.
 2. Two people sign in: `reader`, and `writer`, who has the scope `orders:write`. Only the writer's agent is offered
-   `update_order_status`.
-3. An order comes in through the application's REST API.
+   `create_order` and `update_order_status`.
+3. The writer's agent takes an order.
 4. The reader's agent finds it with the named query.
 5. The reader's agent may not ship it: `403`.
-6. The application changes the order after the agent read it, so the writer's agent gets a `CONFLICT` and nothing is
-   overwritten.
-7. The writer's agent reads the order again and ships it. The REST API shows it as shipped.
+6. The writer's agent ships it.
+7. A second agent, which read the order before that, tries to cancel it. It gets a `CONFLICT` and nothing is overwritten.
+8. It reads the order again and sees that it has shipped.
 
 ## Connect an MCP client
 
@@ -131,17 +133,15 @@ forgets every server the bridge has signed in to, and open it again.
 
 ### What to ask
 
-Ask "Which orders are open in the EAST region?", then "Ship order 1001". Sign in as `reader` (password `reader`) to see
+Ask "Which orders are open in the EAST region?", then "Ship order 1001" or "Take an order from Globex for 480". Sign in as `reader` (password `reader`) to see
 an agent that can only read.
 
-To see a conflict in a conversation, ask the agent to show order 1003, change that order as the application would, and
-then ask the agent to ship it. It is told to read the order again and check with you.
+To see a conflict in a conversation, ask the agent to show order 1003, change that order in the database as another
+program would, and then ask the agent to ship it. It is told to read the order again and check with you.
 
 ```sh
-TOKEN=$(curl -s -d grant_type=password -d client_id=orders-demo -d username=writer -d password=writer \
-  http://localhost:8180/realms/orders/protocol/openid-connect/token | jq -r .access_token)
-curl -X PUT localhost:8080/orders/1003/total -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d 900
+docker compose exec db psql -U orders -c \
+  "UPDATE purchase_order SET total = 900, version = version + 1 WHERE id = 1003"
 ```
 
 Stop the application with Ctrl+C, and the rest with `docker compose down`, which also forgets the data.
@@ -150,7 +150,7 @@ Stop the application with Ctrl+C, and the rest with `docker compose down`, which
 
 `mvn verify` runs
 [`OrdersApplicationTest`](src/test/java/io/github/djclarke/persidom/samples/orders/OrdersApplicationTest.java) against
-the same database, without Keycloak. The project's CI runs that and `demo.sh` on every pull request.
+the same database, without Keycloak, so start that first (`docker compose up -d --wait db`). The project's CI runs that and `demo.sh` on every pull request.
 
 To run the sample on a starter you built yourself ([how](../../README.md#build)), add
 `-Dpersidom-spring-boot.version=0.2.0-SNAPSHOT` to the Maven command.

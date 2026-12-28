@@ -22,9 +22,6 @@ spring:
     url: ${ORDERS_DB_URL:jdbc:postgresql://localhost:${ORDERS_DB_PORT:5433}/orders}
     username: ${ORDERS_DB_USER:orders}
     password: ${ORDERS_DB_PASSWORD:orders}
-  jpa:
-    open-in-view: false
-  sql.init.mode: always   # runs schema.sql and data.sql at startup
   security:
     oauth2:
       resourceserver:

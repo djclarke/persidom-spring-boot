@@ -21,7 +21,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title>Inside the orders application</title>
-  <desc>Inside the orders application, Spring Security checks every request, whether it goes to the REST API at /orders or the MCP server at /mcp. The application’s own code, OrderController and the PurchaseOrder entity on Hibernate, and Persidom MCP, which serves the definition in mcp/orders with its own EclipseLink session, share one DataSource. Both use the version column of purchase_order, so neither overwrites the other.</desc>
+  <desc>Inside the orders application, Spring Security checks every request to the MCP server at /mcp. Persidom MCP, added by persidom-spring-boot-starter, serves the definition in mcp/orders, which has no code, with EclipseLink. It is the only user of the application’s DataSource, which connects to PostgreSQL. An update names the version of the order it read, so a change based on an old read is a conflict, not an overwrite.</desc>
   <defs>
     <radialGradient id="glow" cx="85%" cy="-8%" r="60%">
       <stop offset="0" stop-color="#1a2742"/><stop offset="1" stop-color="#0e1420" stop-opacity="0"/>
@@ -42,46 +42,30 @@
   <rect width="1920" height="1080" fill="url(#glow)"/>
   <text x="70" y="62" class="k o">KEY COMPONENTS</text>
   <text x="70" y="114" class="t" font-size="50" font-weight="800" letter-spacing="-1.5">Inside the orders application</text>
-  <text x="70" y="152" class="m" font-size="23">Persidom MCP runs beside the application’s own code, behind the same sign-in and on the same tables</text>
-  <rect x="70" y="268" width="1780" height="548" rx="26" fill="#111a29" stroke="#f0a040" stroke-width="3"/>
-  <path d="M500,196 V300" stroke="#5fd38a" fill="none" stroke-width="3" marker-end="url(#ag)"/>
-  <text x="520" y="232" class="v g" text-anchor="start">REST</text>
-  <text x="584" y="232" class="xs m" text-anchor="start">/orders</text>
-  <path d="M1390,196 V300" stroke="#f0a040" fill="none" stroke-width="3" marker-end="url(#ao)"/>
-  <text x="1410" y="232" class="v o" text-anchor="start">MCP</text>
-  <text x="1466" y="232" class="xs m" text-anchor="start">/mcp</text>
-  <rect x="110" y="308" width="1700" height="74" rx="14" class="chip"/>
-  <text x="130" y="339" class="cl">Spring Security, one setup for both</text>
-  <text x="130" y="365" class="cs">SecurityConfiguration.java · checks the Keycloak token · changing an order needs the scope orders:write</text>
-  <path d="M500,382 V412" stroke="#5fd38a" fill="none" stroke-width="3" marker-end="url(#ag)"/>
-  <path d="M1390,382 V412" stroke="#f0a040" fill="none" stroke-width="3" marker-end="url(#ao)"/>
-  <rect x="110" y="420" width="780" height="270" rx="20" class="card"/>
-  <text x="136" y="462" class="t h" text-anchor="start">The application’s own code</text>
-  <rect x="136" y="484" width="728" height="84" rx="14" class="chip"/>
-  <text x="156" y="520" class="cl">OrderController.java</text>
-  <text x="156" y="546" class="cs">takes orders and changes their totals</text>
-  <rect x="136" y="584" width="356" height="84" rx="14" class="chip"/>
-  <text x="156" y="620" class="cl">PurchaseOrder.java</text>
-  <text x="156" y="646" class="cs">JPA entity with @Version</text>
-  <rect x="508" y="584" width="356" height="84" rx="14" class="chip"/>
-  <text x="528" y="620" class="cl">Hibernate</text>
-  <text x="528" y="646" class="cs">Spring Boot’s default JPA</text>
-  <rect x="1000" y="420" width="810" height="270" rx="20" fill="#1b2435" stroke="#f0a040" stroke-width="2.5"/>
-  <text x="1026" y="462" class="t h" text-anchor="start">Persidom MCP</text>
-  <text x="1784" y="461" class="xs m" text-anchor="end">persidom-spring-boot-starter</text>
-  <rect x="1026" y="484" width="758" height="84" rx="14" class="chip"/>
-  <text x="1046" y="520" class="cl">mcp/orders/, the definition, with no code</text>
-  <text x="1046" y="546" class="cs">2 entities · query_open_orders · update_order_status</text>
-  <rect x="1026" y="584" width="371" height="84" rx="14" class="chip"/>
-  <text x="1046" y="620" class="cl">MCP tools</text>
-  <text x="1046" y="646" class="cs">what the caller’s scopes allow</text>
-  <rect x="1413" y="584" width="371" height="84" rx="14" class="chip" style="fill:#2a2416;stroke:#f0a040"/>
-  <text x="1433" y="620" class="cl">EclipseLink™</text>
-  <text x="1433" y="646" class="cs">its own session</text>
-  <path d="M500,690 V724" stroke="#5ab8f0" fill="none" stroke-width="3" marker-end="url(#ab)"/>
-  <path d="M1390,690 V724" stroke="#5ab8f0" fill="none" stroke-width="3" marker-end="url(#ab)"/>
+  <text x="70" y="152" class="m" font-size="23">A sign-in setup, a definition and a database connection: there is no code for the tables</text>
+  <rect x="70" y="258" width="1780" height="558" rx="26" fill="#111a29" stroke="#f0a040" stroke-width="3"/>
+  <path d="M960,186 V290" stroke="#f0a040" fill="none" stroke-width="3" marker-end="url(#ao)"/>
+  <text x="980" y="226" class="v o" text-anchor="start">MCP</text>
+  <text x="1036" y="226" class="xs m" text-anchor="start">/mcp</text>
+  <rect x="110" y="298" width="1700" height="74" rx="14" class="chip"/>
+  <text x="130" y="329" class="cl">Spring Security</text>
+  <text x="130" y="355" class="cs">SecurityConfiguration.java · checks the Keycloak token and tells MCP clients where to sign in</text>
+  <path d="M960,372 V404" stroke="#f0a040" fill="none" stroke-width="3" marker-end="url(#ao)"/>
+  <rect x="110" y="412" width="1700" height="276" rx="20" fill="#1b2435" stroke="#f0a040" stroke-width="2.5"/>
+  <text x="136" y="456" class="t h" text-anchor="start">Persidom MCP</text>
+  <text x="1784" y="455" class="xs m" text-anchor="end">persidom-spring-boot-starter</text>
+  <rect x="136" y="480" width="1648" height="84" rx="14" class="chip"/>
+  <text x="156" y="516" class="cl">mcp/orders/, the definition, with no code</text>
+  <text x="156" y="542" class="cs">PurchaseOrder and Customer · query_open_orders · create_order · update_order_status</text>
+  <rect x="136" y="582" width="814" height="84" rx="14" class="chip"/>
+  <text x="156" y="618" class="cl">MCP tools</text>
+  <text x="156" y="644" class="cs">what the caller’s scopes allow: changing an order needs orders:write</text>
+  <rect x="970" y="582" width="814" height="84" rx="14" class="chip" style="fill:#2a2416;stroke:#f0a040"/>
+  <text x="990" y="618" class="cl">EclipseLink™</text>
+  <text x="990" y="644" class="cs">maps the tables to the definition’s entities</text>
+  <path d="M960,688 V724" stroke="#5ab8f0" fill="none" stroke-width="3" marker-end="url(#ab)"/>
   <rect x="110" y="732" width="1700" height="60" rx="14" class="chip"/>
-  <text x="130" y="769" class="cl">One DataSource <tspan class="cs" dx="8" font-weight="400">application.yml · Persidom MCP uses the application’s own connections</tspan></text>
+  <text x="130" y="769" class="cl">DataSource <tspan class="cs" dx="8" font-weight="400">application.yml · Spring Boot’s connection pool, used only by Persidom MCP</tspan></text>
   <path d="M960,792 V862" stroke="#5ab8f0" fill="none" stroke-width="3" marker-end="url(#ab)"/>
   <text x="980" y="846" class="v b" text-anchor="start">JDBC</text>
   <rect x="110" y="870" width="1700" height="126" rx="20" fill="#131d2d" stroke="#5ab8f0" stroke-width="2.5"/>
@@ -98,8 +82,8 @@
   <text x="716" y="961" class="cs" text-anchor="middle">total</text>
   <rect x="774" y="932" width="120" height="44" rx="10" class="chip" style="stroke:#5ab8f0;stroke-width:2.5"/>
   <text x="834" y="961" class="cs" text-anchor="middle" style="fill:#eef2fa;font-weight:700">version</text>
-  <text x="924" y="950" class="cl" text-anchor="start">Both sides use the same version column</text>
-  <text x="924" y="976" class="cs" text-anchor="start">so an agent’s change based on an old read is a CONFLICT, not an overwrite</text>
+  <text x="924" y="950" class="cl" text-anchor="start">An update names the version it read</text>
+  <text x="924" y="976" class="cs" text-anchor="start">so a change based on an old read is a CONFLICT, not an overwrite</text>
 
   <text x="70" y="1048" class="xs m">EclipseLink™ is a trademark of the Eclipse Foundation, Inc. Persidom MCP is independent, not an official Eclipse Foundation, EclipseLink or Spring project.</text>
 </svg>

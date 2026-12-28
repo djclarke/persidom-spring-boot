@@ -58,7 +58,7 @@ jobs:
       - name: Run the sample from end to end
         run: |
           java -jar samples/orders-app/target/orders-app-*-SNAPSHOT.jar > "$RUNNER_TEMP/orders-app.log" 2>&1 &
-          for _ in $(seq 60); do curl -s -o /dev/null localhost:8080/orders && break; sleep 1; done
+          for _ in $(seq 60); do curl -s -o /dev/null localhost:8080/mcp && break; sleep 1; done
           samples/orders-app/demo.sh || { cat "$RUNNER_TEMP/orders-app.log"; exit 1; }
       - name: Keep the test reports when tests fail
         if: failure()
