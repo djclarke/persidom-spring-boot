@@ -16,7 +16,11 @@ rather than raw SQL. See the [Persidom MCP README](https://github.com/djclarke/P
 [user guide](https://djclarke.github.io/Persidom-MCP/).
 
 `persidom-spring-boot-starter` lets a Spring Boot application serve a Persidom server definition from inside itself, on
-the application's own `DataSource` and security, instead of running the standalone server beside it.
+the application's own `DataSource` and security, instead of running the standalone server beside it. That can be an
+application you already have, or a new one that does nothing else, for teams that deploy, secure and monitor their
+services as Spring Boot applications. Otherwise the
+[standalone server](https://djclarke.github.io/Persidom-MCP/latest/remote-http-oauth/) does the same with less to
+maintain.
 
 - The definition is served at `/mcp` (stateless streamable HTTP) in the application's servlet container. Eclipse Jetty
   is the documented one; Tomcat works too.
@@ -59,8 +63,8 @@ Start the application and connect any MCP client to `http://localhost:8080/mcp`,
 claude mcp add --transport http orders http://localhost:8080/mcp
 ```
 
-[`samples/orders-app`](samples/orders-app) is a complete example to run: an application with its own REST API on
-PostgreSQL, sign-in through Keycloak, and a script that takes an order from the application to an agent and back.
+[`samples/orders-app`](samples/orders-app) is a complete example to run: an application that only serves an MCP server,
+on PostgreSQL with sign-in through Keycloak, and a script in which agents take, find and ship an order.
 
 ## Settings
 

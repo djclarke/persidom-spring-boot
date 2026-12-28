@@ -146,8 +146,10 @@
                 <directory>../samples/orders-app/src/main/resources</directory>
                 <includes>
                     <include>mcp/**</include>
-                    <include>*.sql</include>
                 </includes>
+            </testResource>
+            <testResource>
+                <directory>../samples/orders-app/db</directory>
             </testResource>
         </testResources>
     </build>

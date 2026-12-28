@@ -39,6 +39,7 @@ import org.springframework.util.FileSystemUtils;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:access;MODE=PostgreSQL",
         "spring.sql.init.mode=always",
+        "spring.sql.init.schema-locations=classpath:orders.sql",
         "spring.jpa.hibernate.ddl-auto=none"})
 class AccessPerCallerTest {
 

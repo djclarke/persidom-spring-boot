@@ -58,6 +58,7 @@ import tools.jackson.databind.JsonNode;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:served;MODE=PostgreSQL",
         "spring.sql.init.mode=always",
+        "spring.sql.init.schema-locations=classpath:orders.sql",
         "spring.jpa.open-in-view=false",
         "spring.jpa.hibernate.ddl-auto=none",
         "persidom.definition=classpath:mcp/orders",

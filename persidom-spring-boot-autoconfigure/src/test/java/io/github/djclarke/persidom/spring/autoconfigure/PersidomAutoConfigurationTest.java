@@ -60,6 +60,7 @@ class PersidomAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
                     DataSourceInitializationAutoConfiguration.class, PersidomAutoConfiguration.class))
             .withPropertyValues("spring.datasource.url=" + database(), "spring.sql.init.mode=always",
+                    "spring.sql.init.schema-locations=classpath:orders.sql",
                     "persidom.definition=classpath:mcp/orders");
 
     /** A new database in H2's PostgreSQL mode, which the sample's scripts are written for. */
@@ -113,7 +114,7 @@ class PersidomAutoConfigurationTest {
     /** A database with the sample's tables, which the server checks when it starts. */
     private static JdbcConnectionPool ordersDatabase(String name) {
         JdbcConnectionPool pool = JdbcConnectionPool.create("jdbc:h2:mem:" + name + ";MODE=PostgreSQL", "sa", "");
-        new ResourceDatabasePopulator(new ClassPathResource("schema.sql"), new ClassPathResource("data.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("orders.sql"))
                 .execute(pool);
         return pool;
     }

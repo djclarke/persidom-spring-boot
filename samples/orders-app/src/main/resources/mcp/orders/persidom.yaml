@@ -26,9 +26,9 @@ connection:
   user: "${env:ORDERS_DB_USER:-orders}"
   password: "${env:DB_PASSWORD}"
 tools:
-  # update_order_status, offered to callers with the scope orders:write. The application changes orders too, and
-  # both use the orders' version column, so neither can overwrite a change it hasn't seen.
+  # create_order and update_order_status, offered to callers with the scope orders:write. An update names the version it
+  # read, so no agent can overwrite a change it hasn't seen.
   writes:
-    PurchaseOrder: [update]
+    PurchaseOrder: [create, update]
 model:
   mappings: model  # one ORM XML file per entity

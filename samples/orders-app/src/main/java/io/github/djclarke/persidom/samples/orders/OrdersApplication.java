@@ -21,7 +21,7 @@ package io.github.djclarke.persidom.samples.orders;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/** An ordinary Spring Boot application. Nothing here mentions Persidom MCP: application.yml names the definition. */
+/** Starts the MCP server. There is no code for it here: application.yml names the definition that the starter serves. */
 @SpringBootApplication
 public class OrdersApplication {
 

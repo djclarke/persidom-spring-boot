@@ -29,6 +29,8 @@ services:
       POSTGRES_DB: orders
       POSTGRES_USER: orders
       POSTGRES_PASSWORD: orders
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro     # creates the tables and sample rows
     ports:
       - "127.0.0.1:${ORDERS_DB_PORT:-5433}:5432"     # 5433, so that it doesn't clash with a PostgreSQL of your own
     healthcheck:

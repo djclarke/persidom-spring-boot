@@ -21,14 +21,13 @@ package io.github.djclarke.persidom.samples.orders;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * One sign-in for people using the REST API and for agents: every request needs a token from the authorization server,
- * and changing an order needs the scope orders:write. For the MCP endpoint, Persidom MCP checks that scope itself.
+ * Every request needs a token from the authorization server. Persidom MCP then checks the token's scopes itself: the tools
+ * that change orders need orders:write.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
@@ -37,10 +36,7 @@ class SecurityConfiguration {
     SecurityFilterChain security(HttpSecurity http,
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
             @Value("${spring.security.oauth2.resourceserver.jwt.audiences}") String mcpUrl) throws Exception {
-        return http.authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/orders/**").authenticated()
-                        .requestMatchers("/orders/**").hasAuthority("SCOPE_orders:write")
-                        .anyRequest().authenticated())
+        return http.authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults())
                         // Tells MCP clients where to sign in, and for which address. Without resource() it would be the
                         // application's address rather than the MCP server's.

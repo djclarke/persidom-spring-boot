@@ -20,29 +20,28 @@ package io.github.djclarke.persidom.samples.orders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
+import com.jayway.jsonpath.JsonPath;
+
 /**
- * The application and an agent working on the same orders in PostgreSQL. ORDERS_DB_URL names the database. The tokens
- * are made up here, so Keycloak isn't needed: demo.sh signs in to it.
+ * Agents working on the orders in PostgreSQL, which must be running (docker compose up -d --wait db). ORDERS_DB_URL names
+ * another database. The tokens are made up here, so Keycloak isn't needed: demo.sh signs in to it.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class OrdersApplicationTest {
@@ -65,78 +64,63 @@ class OrdersApplicationTest {
 
     @LocalServerPort
     int port;
-    @Autowired
-    PurchaseOrderRepository orders;
-    @Autowired
-    JdbcTemplate jdbc;
 
-    @BeforeEach
-    void anOpenOrder() {
-        jdbc.update("UPDATE purchase_order SET status = 'OPEN', total = 1250, version = 1 WHERE id = 1001");
-    }
-
-    private HttpResponse<String> send(String token, String method, String path, String body) throws Exception {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+    private HttpResponse<String> callTool(String token, String tool, String arguments) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
-                .method(method, HttpRequest.BodyPublishers.ofString(body));
+                .POST(HttpRequest.BodyPublishers.ofString("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                        + "\"params\":{\"name\":\"" + tool + "\",\"arguments\":" + arguments + "}}"));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }
         return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private HttpResponse<String> callTool(String token, String tool, String arguments) throws Exception {
-        return send(token, "POST", "/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
-                + "\"params\":{\"name\":\"" + tool + "\",\"arguments\":" + arguments + "}}");
-    }
-
-    private String call(String tool, String arguments) throws Exception {
-        HttpResponse<String> response = callTool("writer", tool, arguments);
+    private String call(String token, String tool, String arguments) throws Exception {
+        HttpResponse<String> response = callTool(token, tool, arguments);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         return response.body();
     }
 
-    @Test
-    void neitherSideOverwritesTheOther() throws Exception {
-        assertThat(call("query_open_orders", "{\"region\":\"EAST\"}")).contains("Acme Corp", "1250.00");
+    /** Takes an order for Globex, in the WEST region, and returns its id. */
+    private int newOrder() throws Exception {
+        String created = call("writer", "create_order", "{\"customer\":2,\"total\":\"42.50\"}");
+        assertThat(created).contains("\"isError\":false");
+        return JsonPath.read(created, "$.result.structuredContent.item.id");
+    }
 
-        // The application, through Hibernate
-        assertThat(send("writer", "PUT", "/orders/1001/total", "999.00").statusCode()).isEqualTo(200);
-        assertThat(call("update_order_status", "{\"id\":1001,\"version\":1,\"status\":\"SHIPPED\"}"))
-                .contains("CONFLICT");
-        assertThat(call("update_order_status", "{\"id\":1001,\"version\":2,\"status\":\"SHIPPED\"}"))
-                .contains("\"isError\":false");
-        PurchaseOrder shipped = orders.findById(1001L).orElseThrow();
-        assertThat(shipped.getStatus()).isEqualTo("SHIPPED");
-        assertThat(shipped.getVersion()).isEqualTo(3);
+    private static String change(int id, int version, String status) {
+        return "{\"id\":" + id + ",\"version\":" + version + ",\"status\":\"" + status + "\"}";
+    }
+
+    private String statusOf(int id) throws Exception {
+        return JsonPath.read(call("reader", "find_entity", "{\"entity\":\"PurchaseOrder\",\"id\":" + id + "}"),
+                "$.result.structuredContent.item.status");
     }
 
     @Test
-    void anAgentShipsAnOrderTheApplicationTook() throws Exception {
-        HttpResponse<String> placed = send("writer", "POST", "/orders", "{\"customerId\":2,\"total\":42.50}");
-        assertThat(placed.statusCode()).as(placed.body()).isEqualTo(201);
-        PurchaseOrder order = orders.findAll().stream()
-                .filter(o -> o.getTotal().compareTo(new BigDecimal("42.50")) == 0).findFirst().orElseThrow();
-        try {
-            assertThat(call("query_open_orders", "{\"region\":\"WEST\"}")).contains("42.50");
-            assertThat(call("update_order_status", "{\"id\":" + order.getId() + ",\"version\":" + order.getVersion()
-                    + ",\"status\":\"SHIPPED\"}")).contains("\"isError\":false");
-            assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo("SHIPPED");
-        } finally {
-            orders.deleteById(order.getId());
-        }
+    void anAgentTakesAnOrderAndAnotherFindsIt() throws Exception {
+        int id = newOrder();
+        List<Integer> open = JsonPath.read(call("reader", "query_open_orders", "{\"region\":\"WEST\"}"),
+                "$.result.structuredContent.items[*].id");
+        assertThat(open).contains(id);
     }
 
     @Test
-    void theSameSignInProtectsBoth() throws Exception {
-        String ship = "{\"id\":1001,\"version\":1,\"status\":\"SHIPPED\"}";
+    void aChangeBasedOnAnOldReadIsAConflict() throws Exception {
+        int id = newOrder();
+        assertThat(call("writer", "update_order_status", change(id, 1, "SHIPPED"))).contains("\"isError\":false");
+        assertThat(call("writer", "update_order_status", change(id, 1, "CANCELLED"))).contains("CONFLICT");
+        assertThat(statusOf(id)).isEqualTo("SHIPPED");
+    }
+
+    @Test
+    void theTokenDecidesWhatACallerMayDo() throws Exception {
+        int id = newOrder();
         assertThat(callTool(null, "list_entities", "{}").statusCode()).isEqualTo(401);
-        assertThat(send(null, "GET", "/orders", "").statusCode()).isEqualTo(401);
         assertThat(callTool("reader", "list_entities", "{}").statusCode()).isEqualTo(200);
-        assertThat(send("reader", "GET", "/orders", "").statusCode()).isEqualTo(200);
-        assertThat(callTool("reader", "update_order_status", ship).statusCode()).isEqualTo(403);
-        assertThat(send("reader", "PUT", "/orders/1001/total", "1").statusCode()).isEqualTo(403);
-        assertThat(orders.findById(1001L).orElseThrow().getVersion()).isEqualTo(1);
+        assertThat(callTool("reader", "update_order_status", change(id, 1, "SHIPPED")).statusCode()).isEqualTo(403);
+        assertThat(statusOf(id)).isEqualTo("OPEN");
     }
 }
