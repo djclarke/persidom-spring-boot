@@ -4,6 +4,12 @@ A Spring Boot application with its own REST API and Hibernate entity, which also
 [Persidom MCP](../../README.md). People and agents sign in through the same Keycloak. It runs on Eclipse Jetty and
 PostgreSQL.
 
+![What the orders sample runs: Keycloak and PostgreSQL run in containers on ports 8180 and 5433, and orders-app, one Spring Boot application on Eclipse Jetty, runs on port 8080. Any MCP client calls its MCP server at /mcp, which persidom-spring-boot-starter adds. People and programs call its own REST API at /orders. Both send an OAuth token from Keycloak, Spring Security checks every request, and the application reaches PostgreSQL over JDBC.](media/what-runs.png)
+
+Inside the application, Persidom MCP runs beside the application's own code:
+
+![Inside the orders application: Spring Security checks every request, whether it goes to the REST API at /orders or the MCP server at /mcp. The application’s own code, OrderController and the PurchaseOrder entity on Hibernate, and Persidom MCP, which serves the definition in mcp/orders with its own EclipseLink session, share one DataSource. Both use the version column of purchase_order, so neither overwrites the other.](media/inside-the-app.png)
+
 What to look at:
 
 - [`pom.xml`](pom.xml): the starter is the only addition for MCP.
@@ -17,8 +23,8 @@ What to look at:
 
 ## Run it
 
-You need Java 21, Maven and Docker with Compose. Maven downloads the released
-starter from Maven Central, so there is nothing to build first. In this folder:
+You need Java 21, Maven and Docker with Compose. Maven downloads the released starter from Maven
+Central, so there is nothing to build first. In this folder:
 
 ```sh
 docker compose up -d --wait     # PostgreSQL on port 5433, Keycloak on port 8180
