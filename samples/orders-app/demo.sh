@@ -25,8 +25,14 @@
 # Needs curl and jq (macOS 15 and later ship jq; otherwise brew install jq).
 set -euo pipefail
 
-APP=${APP:-http://localhost:8080}
-ISSUER=${ISSUER:-http://localhost:8180/realms/orders}
+# port <name> <default>: from the environment, or else from .env beside this script, as compose.yaml and the application do
+port() {
+  local file; file="$(dirname "$0")/.env"
+  if [[ -z "${!1:-}" && -f "$file" ]]; then sed -n "s/^$1=\([0-9]*\).*/\1/p" "$file" | tail -n1 | grep . && return; fi
+  echo "${!1:-$2}"
+}
+APP=${APP:-http://localhost:$(port ORDERS_APP_PORT 8080)}
+ISSUER=${ISSUER:-http://localhost:$(port ORDERS_KEYCLOAK_PORT 8180)/realms/orders}
 JSON='Content-Type: application/json'
 
 step() { echo; echo "== $*"; }

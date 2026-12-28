@@ -17,8 +17,8 @@ What to look at:
 
 ## Run it
 
-You need Java 21, Maven and Docker with Compose. Build the starter first ([how](../../README.md#build)). Then, in this
-folder:
+You need Java 21, Maven and Docker with Compose. Maven downloads the released
+starter from Maven Central, so there is nothing to build first. In this folder:
 
 ```sh
 docker compose up -d --wait     # PostgreSQL on port 5433, Keycloak on port 8180
@@ -27,6 +27,38 @@ mvn spring-boot:run             # the application, on port 8080
 
 The application creates its tables and sample rows. For another database set `ORDERS_DB_URL`, `ORDERS_DB_USER` and
 `ORDERS_DB_PASSWORD`.
+
+### Change the ports
+
+If something else on your machine uses one of the ports, put your own in a file named `.env` in this folder, before you
+start anything. Leave out the ones that are fine:
+
+```properties
+ORDERS_DB_PORT=5434
+ORDERS_KEYCLOAK_PORT=8181
+ORDERS_APP_PORT=8090
+```
+
+Docker Compose, the application and `demo.sh` all read that file, and so does the sign-in setup: Keycloak issues tokens
+for the application's address. If they were already running, run `docker compose up -d --wait` again and restart the
+application. The rest of this page uses the default ports.
+
+<details>
+<summary><b>Run it as a JAR, without Maven</b></summary>
+
+`mvn spring-boot:run` compiles the application and starts it from source, which suits development. To run it as you
+would on a server, build one JAR that holds the application, Jetty and every library:
+
+```sh
+mvn package -DskipTests
+java -jar target/orders-app-0.2.0-SNAPSHOT.jar
+```
+
+Only the machine that builds the JAR needs Maven. The one that runs it needs Java 21, and a database and Keycloak to
+connect to. The JAR reads `.env` from the folder you start it in. (`0.2.0-SNAPSHOT` is the sample's own version, not the
+starter's.)
+
+</details>
 
 ## See it work
 
@@ -51,12 +83,47 @@ It stops at the first step that doesn't do what it should:
 ## Connect an MCP client
 
 Any MCP client that can sign in with OAuth works. Give it the URL `http://localhost:8080/mcp` and the client ID
-`mcp-client`. With Claude Code:
+`mcp-client`.
+
+### Claude Code
 
 ```sh
 claude mcp add --transport http --client-id mcp-client orders http://localhost:8080/mcp
 claude mcp login orders         # opens the browser: sign in as writer, password writer
 ```
+
+### Claude Desktop
+
+Claude Desktop's custom connectors connect from Anthropic's servers, which can't reach `localhost`. A bridge on your
+machine, [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), gets around that. It is a third-party tool (MIT
+License), not part of this project, and needs Node.js 18 or later.
+
+1. In Claude Desktop, open **Settings → Developer → Edit Config**, which shows `claude_desktop_config.json`. On macOS it
+   is in `~/Library/Application Support/Claude/`.
+2. Add `orders` to `mcpServers`, and keep what is already there:
+
+   ```json
+   {
+     "mcpServers": {
+       "orders": {
+         "command": "npx",
+         "args": [
+           "-y", "mcp-remote@0.20.0", "http://localhost:8080/mcp",
+           "--static-oauth-client-info", "{\"client_id\":\"mcp-client\"}",
+           "--static-oauth-client-metadata", "{\"scope\":\"orders:write\"}"
+         ]
+       }
+     }
+   }
+   ```
+
+3. With the application running, quit Claude Desktop (Cmd+Q on macOS) and open it again. A browser window opens: sign in
+   as `writer`, password `writer`.
+
+The bridge remembers the sign-in. To sign in as someone else, quit Claude Desktop, delete the folder `~/.mcp-auth`, which
+forgets every server the bridge has signed in to, and open it again.
+
+### What to ask
 
 Ask "Which orders are open in the EAST region?", then "Ship order 1001". Sign in as `reader` (password `reader`) to see
 an agent that can only read.
@@ -78,6 +145,9 @@ Stop the application with Ctrl+C, and the rest with `docker compose down`, which
 `mvn verify` runs
 [`OrdersApplicationTest`](src/test/java/io/github/djclarke/persidom/samples/orders/OrdersApplicationTest.java) against
 the same database, without Keycloak. The project's CI runs that and `demo.sh` on every pull request.
+
+To run the sample on a starter you built yourself ([how](../../README.md#build)), add
+`-Dpersidom-spring-boot.version=0.2.0-SNAPSHOT` to the Maven command.
 
 ## Before others use it
 

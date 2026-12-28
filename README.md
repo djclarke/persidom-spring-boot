@@ -198,7 +198,8 @@ Requires Java 21 and Maven. The starter is built on Persidom MCP `0.2.0-rc.1`, t
 mvn install
 ```
 
-This installs the version on `main`, `0.2.0-SNAPSHOT`, which the [sample](samples/orders-app) uses.
+This installs the version on `main`, `0.2.0-SNAPSHOT`. The [sample](samples/orders-app) uses the latest release; to run it on your build, add
+`-Dpersidom-spring-boot.version=0.2.0-SNAPSHOT` to its Maven command.
 
 ## Contributing
 

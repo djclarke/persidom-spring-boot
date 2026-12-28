@@ -38,7 +38,8 @@
 
     <properties>
         <java.version>21</java.version>
-        <persidom-spring-boot.version>0.2.0-SNAPSHOT</persidom-spring-boot.version>
+        <!-- The latest release, from Maven Central. For one you built: -Dpersidom-spring-boot.version=0.2.0-SNAPSHOT -->
+        <persidom-spring-boot.version>0.2.0-rc.1</persidom-spring-boot.version>
     </properties>
 
     <dependencies>

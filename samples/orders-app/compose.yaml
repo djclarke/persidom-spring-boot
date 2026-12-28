@@ -19,7 +19,8 @@
 # What the orders application needs around it: PostgreSQL, and Keycloak to sign people in. From this folder:
 #   docker compose up -d --wait       starts both and waits until they are ready
 #   docker compose down               stops both and forgets the data
-# Both answer only this machine, because the passwords here are public.
+# Both answer only this machine, because the passwords here are public. To change a port, put it in a file .env here
+# (README.md, "Change the ports"), which the application and demo.sh read too.
 name: orders-app
 services:
   db:
@@ -29,7 +30,7 @@ services:
       POSTGRES_USER: orders
       POSTGRES_PASSWORD: orders
     ports:
-      - "127.0.0.1:5433:5432"     # 5433, so that it doesn't clash with a PostgreSQL of your own
+      - "127.0.0.1:${ORDERS_DB_PORT:-5433}:5432"     # 5433, so that it doesn't clash with a PostgreSQL of your own
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "localhost", "-U", "orders"]
       interval: 2s
@@ -39,15 +40,16 @@ services:
     # Imports the realm in keycloak/: the users reader and writer (the password is the username), and the client
     # mcp-client that an MCP client signs in through. Only writer gets the scope orders:write.
     image: quay.io/keycloak/keycloak:26.8.2
-    command: ["start-dev", "--import-realm", "--http-port", "8180", "--hostname", "http://localhost:8180",
+    command: ["start-dev", "--import-realm", "--hostname", "http://localhost:${ORDERS_KEYCLOAK_PORT:-8180}",
               "--health-enabled", "true"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin      # http://localhost:8180/admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      ORDERS_APP_PORT: ${ORDERS_APP_PORT:-8080}      # the realm issues tokens for the application at this port
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
     ports:
-      - "127.0.0.1:8180:8180"
+      - "127.0.0.1:${ORDERS_KEYCLOAK_PORT:-8180}:8080"
     healthcheck:
       # The image has no curl, so this asks the management port over bash's /dev/tcp.
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]

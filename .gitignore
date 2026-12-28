@@ -4,6 +4,9 @@ target/
 hs_err_pid*
 replay_pid*
 
+# Ports of your own for the sample
+samples/orders-app/.env
+
 # IDE files
 .idea/
 *.iml
